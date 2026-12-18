@@ -23,6 +23,7 @@ provider:
           Action:
             - dynamodb:BatchWriteItem
             - dynamodb:Query
+            - dynamodb:Scan
           Resource:
             - !GetAtt ChargersTable.Arn
             - !Join ["/", [!GetAtt ChargersTable.Arn, "index", "*"]]
@@ -58,8 +59,6 @@ functions:
           method: GET
           path: /chargers
 
-# TODO: the AWS resources, as CloudFormation.
-#   - an S3 bucket set up as a static website, and a bucket policy that lets anyone read its files
 resources:
   Resources:
     ChargersTable:
@@ -82,3 +81,22 @@ resources:
             Projection:
               ProjectionType: ALL
         BillingMode: PAY_PER_REQUEST
+      
+    WebBucket:
+      Type: AWS::S3::Bucket
+      Properties:
+        BucketName: ev-chargers-web-${sls:stage}
+        WebsiteConfiguration:
+          IndexDocument: index.html
+ 
+    WebBucketPolicy:
+      Type: AWS::S3::BucketPolicy
+      Properties:
+        Bucket: !Ref WebBucket
+        PolicyDocument:
+          Statement:
+            - Effect: Allow
+              Principal: "*"
+              Action: s3:GetObject
+              Resource: !Join ["/", [!GetAtt WebBucket.Arn, "*"]]
+ 

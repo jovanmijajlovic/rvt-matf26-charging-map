@@ -1,36 +1,92 @@
-// The page doesn't know where the API is: it comes from the address, ?api=http://...
 const API_URL = new URLSearchParams(location.search).get("api");
 const SERBIA_CENTER = [44.0165, 21.0059];
+const NA = "N/A";
 
 const status = document.querySelector("#status");
 
-// The map of Serbia, with OpenStreetMap tiles. The markers go into one group, so they are easy to clear.
 const map = L.map("map").setView(SERBIA_CENTER, 7);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   attribution: "&copy; OpenStreetMap contributors",
 }).addTo(map);
 const markers = L.layerGroup().addTo(map);
 
-// TODO: the popup for one charger: naziv, adresa, grad i poštanski broj, broj priključaka, verifikovan, ID.
-//       Write "N/A" when a value is missing. Use textContent, not innerHTML: the text comes from OCM.
-// const popupFor = (charger) => { ... };
+const orNA = (value) => (value === undefined || value === null || value === "" ? NA : String(value));
 
-// TODO: one marker per charger, L.marker([latitude, longitude]).bindPopup(...).addTo(markers),
-//       zoom the map to them (map.fitBounds) and write "Prikazano N punjača" into status.
-// const showChargers = (data) => { ... };
+const popupFor = (charger) => {
+  const verified =
+    charger.isRecentlyVerified === undefined || charger.isRecentlyVerified === null
+      ? NA
+      : charger.isRecentlyVerified
+        ? "Da"
+        : "Ne";
+  const cityAndPostcode =
+    [charger.townRaw ?? charger.town, charger.postcode].filter(Boolean).join(", ") || NA;
+
+  const rows = [
+    ["Naziv", orNA(charger.title)],
+    ["Adresa", orNA(charger.addressLine1)],
+    ["Grad i poštanski broj", cityAndPostcode],
+    ["Broj priključaka", orNA(charger.numberOfPoints)],
+    ["Verifikovan", verified],
+    ["ID", orNA(charger.chargerId)],
+  ];
+
+  const box = document.createElement("div");
+  for (const [label, value] of rows) {
+    const line = document.createElement("p");
+    line.style.margin = "0.2rem 0";
+    const name = document.createElement("strong");
+    name.textContent = `${label}: `;
+    line.append(name, value);
+    box.append(line);
+  }
+  return box;
+};
+
+const showChargers = (data, town) => {
+  markers.clearLayers();
+  const points = [];
+  for (const charger of data.chargers) {
+    if (charger.latitude == null || charger.longitude == null) continue;
+    const point = [charger.latitude, charger.longitude];
+    L.marker(point).bindPopup(popupFor(charger)).addTo(markers);
+    points.push(point);
+  }
+
+  if (points.length === 0) {
+    status.textContent = town ? `Nema punjača za "${town}".` : "Nema punjača.";
+    return;
+  }
+  map.fitBounds(points, { padding: [30, 30], maxZoom: 13 });
+  status.textContent = `Prikazano ${points.length} punjača`;
+};
 
 const loadChargers = async (town) => {
-  // TODO: GET `${API_URL}/chargers?town=...` with fetch, then showChargers(...) with the answer
-  status.textContent = `TODO: pretraga za "${town}" još nije napravljena`;
+  if (!API_URL) throw new Error("adresa API-ja nije podešena (?api=...)");
+  const query = town.trim();
+
+  const url = new URL("chargers", API_URL.endsWith("/") ? API_URL : `${API_URL}/`);
+  if (query) url.searchParams.set("town", query);
+
+  status.textContent = "Učitavanje...";
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`API je vratio ${response.status}`);
+  showChargers(await response.json(), query);
 };
+
+const search = () =>
+  loadChargers(document.querySelector("#town").value).catch((error) => {
+    console.error(error);
+    status.textContent = `Greška: ${error.message}. Detalji su u konzoli browsera.`;
+  });
 
 document.querySelector("#search").addEventListener("submit", (event) => {
   event.preventDefault();
-  loadChargers(document.querySelector("#town").value).catch((error) => {
-    status.textContent = `Greška: ${error.message}. Detalji su u konzoli browsera.`;
-  });
+  search();
 });
 
 if (!API_URL) {
   status.textContent = "Dodaj ?api=<URL iz npm run url> na kraj adrese stranice.";
+} else {
+  search();
 }

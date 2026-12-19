@@ -3,6 +3,7 @@ const SERBIA_CENTER = [44.0165, 21.0059];
 const NA = "N/A";
 
 const status = document.querySelector("#status");
+const found = document.querySelector("#found");
 
 const map = L.map("map").setView(SERBIA_CENTER, 7);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -54,11 +55,17 @@ const showChargers = (data, town) => {
   }
 
   if (points.length === 0) {
-    status.textContent = town ? `Nema punjača za "${town}".` : "Nema punjača.";
+    found.className = "not-found";
+    found.textContent = town ? `Nema punjača za "${town}"` : "Nema punjača";
+    found.hidden = false;
+    status.textContent = "";
     return;
   }
   map.fitBounds(points, { padding: [30, 30], maxZoom: 13 });
-  status.textContent = `Prikazano ${points.length} punjača`;
+  status.textContent = "";
+  found.className = "";
+  found.textContent = `Pronađeno punjača: ${points.length}`;
+  found.hidden = false;
 };
 
 const loadChargers = async (town) => {
@@ -77,6 +84,7 @@ const loadChargers = async (town) => {
 const search = () =>
   loadChargers(document.querySelector("#town").value).catch((error) => {
     console.error(error);
+    found.hidden = true;
     status.textContent = `Greška: ${error.message}. Detalji su u konzoli browsera.`;
   });
 

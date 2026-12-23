@@ -1,5 +1,7 @@
 import unicodedata
 
+from functions.cities import city_from_coordinates
+
 CYRILLIC_TO_LATIN = {
     "а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "ђ": "dj", "е": "e", "ж": "z",
     "з": "z", "и": "i", "ј": "j", "к": "k", "л": "l", "љ": "lj", "м": "m", "н": "n",
@@ -34,10 +36,14 @@ def normalize_town(text):
 
 
 def town_from_address(address):
-    """The town we store for a charger: OCM's town text, normalized."""
+    """The town we store for a charger: OCM's town text, normalized.
+    Only when the text is missing do we look for a larger town by the coordinates."""
     town = normalize_town(address.get("Town"))
     if town:
         return town
+    city = city_from_coordinates(address.get("Latitude"), address.get("Longitude"))
+    if city:
+        return city
     postcode = str(address.get("Postcode") or "").strip()
     if postcode.startswith(BELGRADE_POSTCODE_PREFIX):
         return "beograd"

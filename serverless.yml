@@ -52,6 +52,16 @@ functions:
     events:
       - schedule: rate(30 minutes)
 
+  refreshChargers:
+    handler: functions/sync_chargers.refresh_handler
+    timeout: 30
+    environment:
+      OCM_API_KEY: ${env:OCM_API_KEY}
+    events:
+      - httpApi:
+          method: POST
+          path: /refresh
+
   getChargers:
     handler: functions/get_chargers.handler
     events:
@@ -99,4 +109,3 @@ resources:
               Principal: "*"
               Action: s3:GetObject
               Resource: !Join ["/", [!GetAtt WebBucket.Arn, "*"]]
- 

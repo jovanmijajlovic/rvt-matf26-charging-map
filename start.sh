@@ -4,7 +4,7 @@ set -e
 cd "$(dirname "$0")"
 
 echo -e "\n================================"
-echo " Starting up Charging Map Project"
+echo "Starting up Charging Map Project"
 echo -e "================================\n"
 
 echo -e "==> Starting up MiniStack and StackDeck\n"

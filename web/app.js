@@ -64,7 +64,7 @@ const showChargers = (data, town) => {
   map.fitBounds(points, { padding: [30, 30], maxZoom: 13 });
   status.textContent = "";
   found.className = "";
-  found.textContent = `Pronađeno punjača: ${points.length}`;
+  found.textContent = `Pronađeno ${points.length} punjača`;
   found.hidden = false;
 };
 
@@ -73,7 +73,7 @@ const loadChargers = async (town) => {
   const query = town.trim();
 
   const url = new URL("chargers", API_URL.endsWith("/") ? API_URL : `${API_URL}/`);
-  if (query) url.searchParams.set("town", query);
+  if (query) url.searchParams.set("town", query); // no town = the whole of Serbia
 
   status.textContent = "Učitavanje...";
   const response = await fetch(url);
@@ -88,6 +88,32 @@ const search = () =>
     status.textContent = `Greška: ${error.message}. Detalji su u konzoli browsera.`;
   });
 
+const refreshButton = document.querySelector("#refresh");
+
+const refresh = async () => {
+  if (!API_URL) throw new Error("adresa API-ja nije podešena (?api=...)");
+  const url = new URL("refresh", API_URL.endsWith("/") ? API_URL : `${API_URL}/`);
+  const response = await fetch(url, { method: "POST" });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error ?? `API je vratio ${response.status}`);
+  return data.written;
+};
+
+refreshButton.addEventListener("click", async () => {
+  refreshButton.disabled = true; // no second click while it is running
+  status.textContent = "Osvežavanje podataka sa Open Charge Map...";
+  try {
+    const written = await refresh();
+    await search(); // show the new data for the current town
+    status.textContent = `Podaci osveženi (${written} punjača sa Open Charge Map).`;
+  } catch (error) {
+    console.error(error);
+    status.textContent = `Greška pri osvežavanju: ${error.message}`;
+  } finally {
+    refreshButton.disabled = false;
+  }
+});
+
 document.querySelector("#search").addEventListener("submit", (event) => {
   event.preventDefault();
   search();
@@ -96,5 +122,5 @@ document.querySelector("#search").addEventListener("submit", (event) => {
 if (!API_URL) {
   status.textContent = "Dodaj ?api=<URL iz npm run url> na kraj adrese stranice.";
 } else {
-  search();
+  search(); // show something as soon as the page opens
 }

@@ -5,6 +5,7 @@ import urllib.request
 from decimal import Decimal
 
 from functions.db import table
+from functions.responses import json_response
 from functions.towns import town_from_address
 
 OCM_URL = "https://api.openchargemap.io/v3/poi"
@@ -50,10 +51,25 @@ def to_item(charger):
     return {key: value for key, value in item.items() if value not in (None, "")}
 
 
-def handler(event, context):
+def sync():
+    """Downloads the chargers and writes them all into the table. Returns how many were written."""
     items = [to_item(charger) for charger in fetch_chargers()]
     with table.batch_writer() as batch:
         for item in items:
             batch.put_item(Item=item)
     print(f"Written {len(items)} chargers")
-    return {"written": len(items)}
+    return len(items)
+
+
+def handler(event, context):
+    """Started by the schedule (every 30 minutes) or by hand: npm run invoke -- syncChargers."""
+    return {"written": sync()}
+
+
+def refresh_handler(event, context):
+    """Started by the button on the page: POST /refresh. Answers like an API, with a status code."""
+    try:
+        return json_response(200, {"written": sync()})
+    except Exception as error:  # OCM down, wrong key, ...
+        print(f"Refresh failed: {error}")
+        return json_response(502, {"error": f"Open Charge Map nije odgovorio ({error})"})

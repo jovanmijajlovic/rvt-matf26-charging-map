@@ -46,8 +46,6 @@ def to_item(charger):
         "numberOfPoints": charger.get("NumberOfPoints"),
         "isRecentlyVerified": charger.get("IsRecentlyVerified"),
     }
-    # Missing values are left out; the page shows them as "N/A".
-    # This also avoids an empty string as the index key (town).
     return {key: value for key, value in item.items() if value not in (None, "")}
 
 

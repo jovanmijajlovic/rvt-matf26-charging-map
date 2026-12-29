@@ -21,17 +21,21 @@ BELGRADE_POSTCODE_PREFIX = "11"
 def normalize_town(text):
     """'  Београд ', 'Belgrade', 'BEOGRAD' -> 'beograd'. Used both when writing and when searching."""
     town = (text or "").strip().lower()
-    # Cyrillic (and đ) to plain Latin, letter by letter.
+    
     town = "".join(CYRILLIC_TO_LATIN.get(letter, letter) for letter in town)
-    # NFKD splits "č" into "c" + a mark; the marks are then dropped.
+    
     town = "".join(
         letter for letter in unicodedata.normalize("NFKD", town)
         if not unicodedata.combining(letter)
     )
+    
     town = " ".join(town.split())
+    
     for words in NOISE_WORDS:
         town = town.replace(words, "")
+    
     town = " ".join(town.split())
+    
     return TOWN_ALIASES.get(town, town)
 
 
@@ -41,10 +45,13 @@ def town_from_address(address):
     town = normalize_town(address.get("Town"))
     if town:
         return town
+    
     city = city_from_coordinates(address.get("Latitude"), address.get("Longitude"))
     if city:
         return city
+    
     postcode = str(address.get("Postcode") or "").strip()
     if postcode.startswith(BELGRADE_POSTCODE_PREFIX):
         return "beograd"
+    
     return ""

@@ -57,9 +57,9 @@ def city_from_coordinates(latitude, longitude):
     When several cover it, the one the point is relatively closest to wins (distance / radius)."""
     if latitude is None or longitude is None:
         return ""
-    best_name, best_score = "", None
+    best_name, best_score = "", 1
     for name, lat, lon, radius in CITIES:
         score = distance_km(latitude, longitude, lat, lon) / radius
-        if score <= 1 and (best_score is None or score < best_score):
+        if score < best_score:
             best_name, best_score = name, score
     return best_name

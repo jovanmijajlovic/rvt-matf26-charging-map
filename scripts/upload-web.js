@@ -1,56 +1,25 @@
 import { readdir, readFile } from "node:fs/promises";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 
 const BUCKET = "ev-chargers-web-local";
-const ENDPOINT = process.env.S3_ENDPOINT ?? "http://ministack:4566";
-const BROWSER_ENDPOINT = process.env.BROWSER_ENDPOINT ?? "http://localhost:4566";
+const CONTENT_TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
 
-const WEB_DIR = fileURLToPath(new URL("../web/", import.meta.url));
+const s3 = new S3Client({ forcePathStyle: Boolean(process.env.AWS_ENDPOINT_URL) });
 
-const CONTENT_TYPES = {
-  ".html": "text/html; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-};
+for (const file of await readdir("web")) {
+  const extension = file.slice(file.lastIndexOf("."));
 
-const client = new S3Client({
-  region: "us-east-1",
-  endpoint: ENDPOINT,
-  forcePathStyle: true,
-  credentials: { accessKeyId: "test", secretAccessKey: "test" },
-});
+  await s3.send(
+    new PutObjectCommand({
+      Bucket: BUCKET,
+      Key: file,
+      Body: await readFile(`web/${file}`),
+      ContentType: CONTENT_TYPES[extension] ?? "application/octet-stream",
+    }),
+  );
 
-const listFiles = async (dir) => {
-  const files = [];
-  for (const entry of await readdir(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) files.push(...(await listFiles(full)));
-    else files.push(full);
-  }
-  return files;
-};
+  console.log("Uploaded", file);
+}
 
-const main = async () => {
-  for (const file of await listFiles(WEB_DIR)) {
-    const key = path.relative(WEB_DIR, file).split(path.sep).join("/");
-    await client.send(
-      new PutObjectCommand({
-        Bucket: BUCKET,
-        Key: key,
-        Body: await readFile(file),
-        ContentType: CONTENT_TYPES[path.extname(file)] ?? "application/octet-stream",
-      }),
-    );
-    console.log(`uploaded ${key}`);
-  }
-
-  const api = process.argv[2]?.replace(/\/chargers\/?$/, "");
-  console.log(`\nPage: ${BROWSER_ENDPOINT}/${BUCKET}/index.html?api=${api ?? "<URL from npm run url>"}`);
-};
-
-main().catch((error) => {
-  console.error("Upload failed:", error.message);
-  process.exit(1);
-});
+const api = (process.argv[2] ?? "").replace("/chargers", "");
+console.log(`Page: http://${BUCKET}.s3-website.localhost:4566/index.html?api=${api}`);

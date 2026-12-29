@@ -74,7 +74,7 @@ resources:
     ChargersTable:
       Type: AWS::DynamoDB::Table
       Properties:
-        TableName: chargers-${self:provider.stage}
+        TableName: chargers-${sls:stage}
         AttributeDefinitions:
           - AttributeName: chargerId
             AttributeType: S
@@ -82,7 +82,7 @@ resources:
             AttributeType: S
         KeySchema:
           - AttributeName: chargerId
-            KeyType : HASH
+            KeyType: HASH
         GlobalSecondaryIndexes:
           - IndexName: TownIndex
             KeySchema:

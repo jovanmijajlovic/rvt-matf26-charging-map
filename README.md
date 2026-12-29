@@ -15,7 +15,7 @@ Pravi AWS nalog nije potreban.
 ## Šta aplikacija radi
 
 - **Pretraga po gradu.** Naziv se prepoznaje bez obzira na velika i mala slova, višak razmaka, latinicu i
-  ćirilicu (`Beograd`, `  BEOGRAD `, `Београд` i `Belgrade` daju iste rezultate).
+  ćirilicu (`Beograd`, `  BEOGRAD `, i `Београд` daju iste rezultate).
 - **Mapa.** Punjači su markeri na mapi Srbije. Klikom na marker otvara se prozorčić sa nazivom, adresom,
   gradom i poštanskim brojem, brojem priključaka, informacijom da li je punjač verifikovan i ID-jem. Podatak
   koji nedostaje piše se kao „N/A“.
@@ -106,13 +106,13 @@ u S3. Na kraju ispisuje adresu stranice.
 - **Chrome ili Firefox**. Adrese tipa `*.localhost` (API) Safari ne otvara.
 - **OCM API ključ** (besplatan, vidi dole)
 
-Node.js, Python, AWS CLI i AWS nalog **ne trebaju**: sve radi u kontejnerima.
+Node.js, Python, AWS CLI i AWS nalog **nisu potrebni**: sve radi u kontejnerima.
 
 ## Pokretanje
 
 1. **Napravite OCM API ključ i upišite ga u `.env`** (radi se samo jednom):
 
-   1. Registrujte se na https://openchargemap.org (gore desno *Sign In*).
+   1. Registrujte se na https://openchargemap.org.
    2. *My Profile* → *My Apps* → *Register an application*, i kopirajte ključ.
    3. Napravite `.env` fajl i u njega dodate:
 
